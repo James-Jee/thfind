@@ -110,6 +110,25 @@ Deno.serve(async (req: Request) => {
   const id = typeof body.id === "string" ? body.id : "";
   const action = typeof body.action === "string" ? body.action : "update";
   if (!id) return json({ error: "id is required" }, 400);
+  if (action === "update_candidate") {
+    const candidateId = typeof body.candidate_id === "string" ? body.candidate_id : "";
+    if (!candidateId) return json({ error: "candidate_id is required" }, 400);
+    const patch: Record<string, unknown> = {};
+    if (typeof body.name === "string" && body.name.trim().length >= 2) patch.organization_name = body.name.trim().slice(0,160);
+    if ("name_ko" in body) patch.name_ko = typeof body.name_ko === "string" ? body.name_ko.trim() || null : null;
+    if ("website_url" in body) {
+      const raw = typeof body.website_url === "string" ? body.website_url.trim() : "";
+      if (raw) {
+        try { const parsed = new URL(raw); if (parsed.protocol !== "https:") throw new Error(); patch.website_url = parsed.origin; patch.normalized_domain = parsed.hostname.replace(/^www\./, ""); }
+        catch { return json({ error: "공식 웹사이트는 유효한 HTTPS 주소여야 합니다." }, 400); }
+      } else { patch.website_url = null; patch.normalized_domain = null; }
+    }
+    if ("description" in body) patch.description = typeof body.description === "string" ? body.description.trim().slice(0,5000) || null : null;
+    if (typeof body.organization_type === "string" && ["company","startup","research_org","public_org","other"].includes(body.organization_type)) patch.organization_type = body.organization_type;
+    const { data, error } = await db.from("organization_candidates").update(patch).eq("id",candidateId).select("id,organization_name,website_url,review_status").single();
+    if (error) return json({ error: error.message },400);
+    return json({ ok:true,candidate:data });
+  }
   if (action === "review_candidate") {
     const candidateId = typeof body.candidate_id === "string" ? body.candidate_id : "";
     const status = typeof body.review_status === "string" ? body.review_status : "";
