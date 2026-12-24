@@ -75,6 +75,14 @@ const sources = [
     use: "산업별 AI 제품·솔루션 후보 발굴",
   },
   {
+    name: "서울 AI 허브 공식 입주기업 디렉터리",
+    organization: "서울AI허브",
+    type: "공식 소속기업 소개",
+    description: "서울 AI 허브가 공식 홈페이지에서 소개하는 소속기업 정보를 후보 발굴에 활용합니다. 소속 사실만으로 AI 제품·서비스의 현재 운영 여부를 확정하지 않고 개별 기업을 추가 확인합니다.",
+    url: "https://www.seoulaihub.kr/",
+    use: "기업 후보 발굴 및 기업소개책자와 교차 확인",
+  },
+  {
     name: "서울 AI 허브 기업소개책자",
     organization: "서울AI허브",
     type: "2026–27 기업 포트폴리오",
