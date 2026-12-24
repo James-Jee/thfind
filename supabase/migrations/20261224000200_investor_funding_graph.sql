@@ -31,6 +31,7 @@ create table if not exists public.funding_round_investors (
  is_lead boolean not null default false, created_at timestamptz not null default now(),
  unique(funding_round_id, investor_id)
 );
+create unique index if not exists investors_name_lower_unique_idx on public.investors(lower(name));
 create index if not exists funding_rounds_org_date_idx on public.funding_rounds(organization_id, announced_on desc);
 create index if not exists funding_rounds_public_idx on public.funding_rounds(publication_status, verification_status);
 create index if not exists funding_round_investors_round_idx on public.funding_round_investors(funding_round_id);
