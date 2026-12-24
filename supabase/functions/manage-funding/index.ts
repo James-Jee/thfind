@@ -31,7 +31,7 @@ Deno.serve(async(req:Request)=>{
   let investorId:string|null=null;
   const investorName=typeof body.investor_name==="string"?body.investor_name.trim():"";
   if(investorName){
-   const {data:existing}=await db.from("investors").select("id").eq("name",investorName).limit(1).maybeSingle();
+   const {data:existing}=await db.from("investors").select("id").ilike("name",investorName).limit(1).maybeSingle();
    if(existing)investorId=existing.id;
    else{
     const investorType=["venture_capital","corporate_vc","accelerator","government","angel","other"].includes(String(body.investor_type))?String(body.investor_type):"other";
