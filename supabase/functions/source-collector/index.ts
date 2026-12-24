@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
   }).select("id").single();
   if (runError || !run) return Response.json({ error: runError?.message ?? "Could not create run" }, { status: 500, headers: cors });
   const { data: sources, error: sourceError } = await admin.from("discovery_sources")
-    .select("id,source_name,source_url,source_kind,collection_method")
+    .select("id,source_name,source_url,source_kind,collection_method,metadata")
     .eq("is_active", true).in("collection_method", ["rss", "sitemap", "api"]);
   if (sourceError) {
     await admin.from("ingestion_runs").update({ status: "failed", finished_at: new Date().toISOString(), error_count: 1, metadata: { error: sourceError.message } }).eq("id", run.id);
@@ -85,7 +85,15 @@ Deno.serve(async (req) => {
       if (!response.ok) throw new Error("HTTP " + response.status);
       const xml = await response.text();
       if (xml.length > 4_000_000) throw new Error("Source document exceeds 4MB limit");
-      const entries = parseFeed(xml).slice(0, 300);
+      const allEntries = parseFeed(xml);
+      const sourceMetadata = (source.metadata ?? {}) as Record<string, unknown>;
+      const includeKeywords = Array.isArray(sourceMetadata.include_keywords)
+        ? sourceMetadata.include_keywords.filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+        : [];
+      const filteredEntries = includeKeywords.length
+        ? allEntries.filter((entry) => includeKeywords.some((keyword) => `${entry.title} ${entry.summary} ${entry.url}`.toLowerCase().includes(keyword.toLowerCase())))
+        : allEntries;
+      const entries = filteredEntries.slice(0, 300);
       let inserted = 0, skipped = 0;
       for (const entry of entries) {
         const domain = hostOf(entry.url);
@@ -101,13 +109,13 @@ Deno.serve(async (req) => {
           candidate_url: entry.url,
           normalized_domain: domain,
           description: entry.summary.replace(/<[^>]*>/g, " ").slice(0, 1500) || null,
-          raw_payload: { source_id: source.id, source_name: source.source_name, published_at: entry.published_at || null, discovery_only: true },
+          raw_payload: { source_id: source.id, source_name: source.source_name, source_kind: source.source_kind, published_at: entry.published_at || null, discovery_only: true, keyword_filtered: includeKeywords.length > 0 },
           review_status: "pending",
         });
         if (insertError) { errors++; } else { inserted++; discovered++; }
       }
       await admin.from("discovery_sources").update({ last_checked_at: new Date().toISOString(), last_success_at: new Date().toISOString(), last_error: null }).eq("id", source.id);
-      sourceResults.push({ source: source.source_name, inserted, skipped });
+      sourceResults.push({ source: source.source_name, inserted, skipped, scanned: allEntries.length, keyword_filtered: includeKeywords.length > 0 });
     } catch (e) {
       errors++;
       const message = e instanceof Error ? e.message : String(e);
