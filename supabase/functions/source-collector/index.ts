@@ -157,7 +157,7 @@ Deno.serve(async (req) => {
           raw_payload: { source_id: source.id, source_name: source.source_name, source_kind: source.source_kind, publisher_domain: publisherDomain, published_at: entry.published_at || null, discovery_only: true, keyword_filtered: includeKeywords.length > 0 || candidateKeywords.length > 0, press_release_lead: ["news", "government_program"].includes(source.source_kind) },
           review_status: "pending",
         });
-        if (insertError) { errors++; } else { inserted++; discovered++; }
+        if (insertError?.code === "23505") { skipped++; duplicates++; } else if (insertError) { errors++; } else { inserted++; discovered++; }
       }
       await admin.from("discovery_sources").update({ last_checked_at: new Date().toISOString(), last_success_at: new Date().toISOString(), last_error: null }).eq("id", source.id);
       sourceResults.push({ source: source.source_name, inserted, skipped, scanned: allEntries.length, keyword_filtered: includeKeywords.length > 0 });
