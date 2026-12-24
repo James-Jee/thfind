@@ -5,7 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.89.0";
 
 const cors = {
   "Access-Control-Allow-Origin": Deno.env.get("ALLOWED_ORIGIN") ?? "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-kai-timestamp, x-kai-signature",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
@@ -48,19 +48,31 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return Response.json({ error: "POST required" }, { status: 405, headers: cors });
   const authHeader = req.headers.get("Authorization") ?? "";
+  const rawBody = await req.text();
   const url = Deno.env.get("SUPABASE_URL");
   const anon = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !anon || !serviceKey) return Response.json({ error: "Function secrets are not configured" }, { status: 500, headers: cors });
-  const userClient = createClient(url, anon, { global: { headers: { Authorization: authHeader } } });
-  const { data: { user }, error: userError } = await userClient.auth.getUser();
-  if (userError || !user || user.app_metadata?.role !== "admin") {
-    return Response.json({ error: "Admin access required" }, { status: 403, headers: cors });
-  }
   const admin = createClient(url, serviceKey);
+  const cronTimestamp = req.headers.get("x-kai-timestamp") ?? "";
+  const cronSignature = req.headers.get("x-kai-signature") ?? "";
+  let cronAuthorized = false;
+  if (cronTimestamp && cronSignature) {
+    const { data, error } = await admin.rpc("verify_kai_source_collector_signature", {
+      p_timestamp: cronTimestamp, p_body: rawBody, p_signature: cronSignature,
+    });
+    cronAuthorized = !error && data === true;
+  }
+  if (!cronAuthorized) {
+    const userClient = createClient(url, anon, { global: { headers: { Authorization: authHeader } } });
+    const { data: { user }, error: userError } = await userClient.auth.getUser();
+    if (userError || !user || user.app_metadata?.role !== "admin") {
+      return Response.json({ error: "Admin access required" }, { status: 403, headers: cors });
+    }
+  }
   const { data: run, error: runError } = await admin.from("ingestion_runs").insert({
     pipeline_name: "source_collector", source_name: "configured_rss_and_sitemaps",
-    status: "running", started_at: new Date().toISOString(), metadata: { trigger: "admin_console" },
+    status: "running", started_at: new Date().toISOString(), metadata: { trigger: cronAuthorized ? "scheduled_cron" : "admin_console" },
   }).select("id").single();
   if (runError || !run) return Response.json({ error: runError?.message ?? "Could not create run" }, { status: 500, headers: cors });
   const { data: sources, error: sourceError } = await admin.from("discovery_sources")
