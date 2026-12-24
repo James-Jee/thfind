@@ -11,7 +11,10 @@ export default function AdminHome(){
  supabase.from("products").select("id",{count:"exact",head:true}).eq("publication_status","published"),
  supabase.from("agents").select("id",{count:"exact",head:true}).eq("publication_status","published"),
  supabase.from("discovered_candidates").select("id",{count:"exact",head:true}).eq("review_status","pending"),
- supabase.from("discovery_sources").select("id",{count:"exact",head:true}).eq("is_active",true)
+ supabase.from("discovery_sources").select("id",{count:"exact",head:true}).eq("is_active",true),
+ supabase.from("organization_candidates").select("id",{count:"exact",head:true}),
+ supabase.from("funding_rounds").select("id",{count:"exact",head:true}).eq("publication_status","published"),
+ supabase.from("investors").select("id",{count:"exact",head:true}).eq("publication_status","published")
  ]);if(!alive)return;setStats({organizations:o.count||0,products:p.count||0,agents:a.count||0,candidates:c.count||0,sources:s.count||0,organizationCandidates:oc.count||0,fundingRounds:f.count||0,investors:i.count||0});setChecking(false);}init();return()=>{alive=false}},[router]);
  async function logout(){await supabase?.auth.signOut();router.replace("/admin/login");}
  if(checking)return <main className="min-h-screen bg-[#F7F7F5] p-10 text-center text-sm text-neutral-400">관리자 인증 및 운영 현황 확인 중...</main>;
