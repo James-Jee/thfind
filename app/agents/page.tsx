@@ -4,7 +4,7 @@ import {useEffect,useMemo,useState} from "react";
 import {ArrowLeft,ArrowUpRight,Bot,Search,Workflow} from "lucide-react";
 import {supabase} from "@/lib/supabase";
 type Agent={id:string;name:string;name_ko:string|null;slug:string;agent_category:string|null;autonomy_level:string;tool_use:boolean;browser_control:boolean;computer_use:boolean;long_term_memory:boolean;multi_agent_support:boolean;description:string|null;products:{name:string;name_ko:string|null;slug:string}|null};
-const yes=(v:boolean)=>v?"지원":"미확인";
+const yes=(v:boolean)=>v?"지원":"미지원";
 export default function AgentsPage(){
  const [items,setItems]=useState<Agent[]>([]);const [query,setQuery]=useState("");const [loading,setLoading]=useState(true);const [error,setError]=useState("");
  useEffect(()=>{let alive=true;async function load(){if(!supabase){setError("Supabase 환경변수를 설정해야 합니다.");setLoading(false);return;}const r=await supabase.from("agents").select("id,name,name_ko,slug,agent_category,autonomy_level,tool_use,browser_control,computer_use,long_term_memory,multi_agent_support,description,products(name,name_ko,slug)").eq("publication_status","published").order("name");if(!alive)return;if(r.error)setError(r.error.message);else setItems((r.data||[]) as unknown as Agent[]);setLoading(false);}load();return()=>{alive=false}},[]);
