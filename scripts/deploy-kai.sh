@@ -29,6 +29,7 @@ echo "[1/7] Verify deployment archive"
 unzip -t "$ZIP_PATH" | tail -n 2
 
 echo "[2/7] Extract release"
+rm -f "$NEXT_LINK" "$ROLLBACK_LINK"
 mkdir -p "$RELEASE_DIR"
 unzip -q "$ZIP_PATH" -d "$RELEASE_DIR"
 test -f "$RELEASE_DIR/server.js"
@@ -43,7 +44,15 @@ ln -s "$RELEASE_DIR" "$NEXT_LINK"
 mv -Tf "$NEXT_LINK" "$CURRENT_LINK"
 
 echo "[5/7] Restart KAI only"
-systemctl restart kai
+if ! systemctl restart kai; then
+  echo "Service restart failed; rolling back." >&2
+  if [[ -n "$PREVIOUS_RELEASE" && -d "$PREVIOUS_RELEASE" ]]; then
+    ln -s "$PREVIOUS_RELEASE" "$ROLLBACK_LINK"
+    mv -Tf "$ROLLBACK_LINK" "$CURRENT_LINK"
+    systemctl restart kai || true
+  fi
+  exit 1
+fi
 sleep 3
 
 echo "[6/7] Verify local and public endpoints"
