@@ -12,7 +12,7 @@ Deno.serve(async(req:Request)=>{
  if(authError||!user||user.app_metadata?.role!=="admin")return json({error:"Admin access required"},403);
  const db=createClient(url,service);
  if(req.method==="GET"){
-  const {data,error}=await db.from("products").select("id,name,name_ko,slug,tagline,description,official_url,product_type,pricing_type,publication_status,verification_status,data_confidence,last_verified_at,organization_id,organizations(name,name_ko),agents(id,name,name_ko,publication_status,verification_status,agent_category,autonomy_level,tool_use,browser_control,computer_use,long_term_memory,human_approval_required,multi_agent_support,execution_modes,supported_integrations,description)").order("updated_at",{ascending:false}).limit(500);
+  const {data,error}=await db.from("products").select("id,name,name_ko,slug,tagline,description,official_url,product_type,pricing_type,publication_status,verification_status,data_confidence,last_verified_at,organization_id,organizations(name,name_ko),agents(id,name,name_ko,publication_status,verification_status,agent_category,autonomy_level,tool_use,browser_control,computer_use,long_term_memory,human_approval_required,multi_agent_support,execution_modes,supported_integrations,description),product_categories(category_id,categories(id,slug,name_ko))").order("updated_at",{ascending:false}).limit(500);
   if(error)return json({error:error.message},500);
   return json({products:data??[]});
  }
@@ -26,6 +26,17 @@ Deno.serve(async(req:Request)=>{
   if(typeof body.product_type==="string"&&["ai_product","ai_agent","model_api","developer_platform"].includes(body.product_type))patch.product_type=body.product_type;
   if(typeof body.pricing_type==="string")patch.pricing_type=body.pricing_type;
   const {data,error}=await db.from("products").update(patch).eq("id",id).select("id,name,slug,publication_status,verification_status").single();
+  if(error)return json({error:error.message},400);
+  if(Array.isArray(body.category_ids)&&body.category_ids.every((value)=>typeof value==="string")){
+    const {error:deleteError}=await db.from("product_categories").delete().eq("product_id",id);
+    if(deleteError)return json({error:deleteError.message},500);
+    const uniqueIds=[...new Set(body.category_ids as string[])];
+    if(uniqueIds.length){
+      const {error:insertError}=await db.from("product_categories").insert(uniqueIds.map((category_id)=>({product_id:id,category_id})));
+      if(insertError)return json({error:insertError.message},400);
+    }
+  }
+  return json({ok:true,product:data});
   if(error)return json({error:error.message},400);
   return json({ok:true,product:data});
  }
