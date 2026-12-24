@@ -19,5 +19,4 @@ using (((select auth.jwt())->'app_metadata'->>'role')='admin')
 with check (((select auth.jwt())->'app_metadata'->>'role')='admin');
 grant select,insert,update,delete on public.organization_candidates to authenticated;
 create trigger set_updated_at before update on public.organization_candidates for each row execute function public.set_updated_at();
-
-create trigger set_updated_at before update on public.organization_candidates for each row execute function public.set_updated_at();
+ 
