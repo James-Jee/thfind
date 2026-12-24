@@ -120,7 +120,7 @@ export default function SourcesPage() {
       <section className="mx-auto max-w-[1200px] px-6 pb-14 pt-16">
         <div className="mb-5 flex items-center gap-2 text-[10px] font-bold tracking-[.2em] text-neutral-400"><Database size={13}/> DATA TRANSPARENCY / SOURCES</div>
         <h1 className="max-w-3xl text-5xl font-semibold leading-[1.08] tracking-[-.065em] sm:text-6xl">데이터의 출처를<br/><span className="text-neutral-400">투명하게 공개합니다.</span></h1>
-        <p className="mt-7 max-w-2xl text-sm leading-7 text-neutral-500">KAI는 국내 AI 산업 정보를 공식 기관과 공개 자료에서 탐색하고, 출처와 확인 근거를 기록해 데이터베이스를 구축합니다. 아래 기관은 초기 조사에 활용하는 공개 정보 출처이며, 등록된 모든 항목이 자동 수집되거나 검증 완료된 것은 아닙니다.</p>
+        <p className="mt-7 max-w-2xl text-sm leading-7 text-neutral-500">KAI는 국내 AI 산업 정보를 공식 기관과 공개 자료에서 탐색하고, 출처와 확인 근거를 기록해 데이터베이스를 구축합니다. 아래 기관은 조사에 활용하는 공개 정보 출처입니다. 등록된 RSS 피드는 6시간 간격으로 확인하며, 자동 수집 결과는 후보로만 저장됩니다. 제품·기업 프로필은 별도 검증과 관리자 승인을 거쳐야 공개됩니다.</p>
       </section>
       <section className="mx-auto max-w-[1200px] px-6 pb-20">
         <div className="mb-5 flex items-center justify-between border-b border-[#DCDCD7] pb-4">
