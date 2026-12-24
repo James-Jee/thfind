@@ -29,7 +29,7 @@ Deno.serve(async (req: Request) => {
         .select("id,name,name_ko,slug,organization_type,website_url,description,headquarters,logo_url,publication_status,verification_status,data_confidence,last_verified_at,created_at,products(id)")
         .order("updated_at", { ascending: false }).limit(500),
       db.from("organization_candidates")
-        .select("id,organization_name,name_ko,website_url,normalized_domain,organization_type,description,review_status,confidence,reviewer_note,discovered_at,matched_organization_id,source_registry_id")
+        .select("id,organization_name,name_ko,website_url,normalized_domain,organization_type,description,review_status,confidence,reviewer_note,discovered_at,matched_organization_id,source_registry_id,source:discovery_sources(source_name,source_url)")
         .order("discovered_at", { ascending: false }).limit(500),
     ]);
     if (error || candidateError) return json({ error: error?.message ?? candidateError?.message }, 500);
