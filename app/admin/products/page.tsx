@@ -33,7 +33,8 @@ export default function ProductAdminPage(){
  </div></main>;
 }
 
-type Category={id:string;name_ko:string;slug:string};\ntype AgentProfile={id:string;name:string;name_ko:string|null;agent_category:string|null;autonomy_level:string;tool_use:boolean|null;browser_control:boolean|null;computer_use:boolean|null;long_term_memory:boolean|null;human_approval_required:boolean|null;multi_agent_support:boolean|null;execution_modes:string[];supported_integrations:string[];description:string|null};
+type Category={id:string;name_ko:string;slug:string};
+type AgentProfile={id:string;name:string;name_ko:string|null;agent_category:string|null;autonomy_level:string;tool_use:boolean|null;browser_control:boolean|null;computer_use:boolean|null;long_term_memory:boolean|null;human_approval_required:boolean|null;multi_agent_support:boolean|null;execution_modes:string[];supported_integrations:string[];description:string|null};
 function AgentEditor({agent,disabled,onSave}:{agent:AgentProfile;disabled:boolean;onSave:(values:Record<string,unknown>)=>void}){
  const [name,setName]=useState(agent.name);const [nameKo,setNameKo]=useState(agent.name_ko||"");const [category,setCategory]=useState(agent.agent_category||"");const [description,setDescription]=useState(agent.description||"");const [autonomy,setAutonomy]=useState(agent.autonomy_level);
  const [flags,setFlags]=useState<{tool_use:boolean|null;browser_control:boolean|null;computer_use:boolean|null;long_term_memory:boolean|null;multi_agent_support:boolean|null}>({tool_use:agent.tool_use,browser_control:agent.browser_control,computer_use:agent.computer_use,long_term_memory:agent.long_term_memory,multi_agent_support:agent.multi_agent_support});
