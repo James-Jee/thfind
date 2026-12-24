@@ -116,7 +116,7 @@ Deno.serve(async (req) => {
     }
   }
   await admin.from("ingestion_runs").update({
-    status: errors ? "completed_with_errors" : "completed",
+    status: errors ? "partial" : "succeeded",
     finished_at: new Date().toISOString(), discovered_count: discovered,
     processed_count: discovered + duplicates, duplicate_count: duplicates, error_count: errors,
     metadata: { source_results: sourceResults, eligible_sources: sources?.length ?? 0 },
