@@ -132,7 +132,7 @@ Deno.serve(async (req) => {
       const filteredEntries = allEntries.filter((entry) => {
         const text = `${entry.title} ${entry.summary} ${entry.url}`.toLowerCase();
         if (includeKeywords.length && !includeKeywords.some((keyword) => text.includes(keyword.toLowerCase()))) return false;
-        if (candidateKeywords.length && !candidateKeywords.some((keyword) => text.includes(keyword.toLowerCase())) && !entry.summary.toLowerCase().includes("ai")) return false;
+        if (candidateKeywords.length && !candidateKeywords.some((keyword) => text.includes(keyword.toLowerCase()))) return false;
         if (excludeKeywords.some((keyword) => text.includes(keyword.toLowerCase()))) return false;
         if (requireKoreanText && !/[가-힣]/.test(entry.title)) return false;
         return true;
