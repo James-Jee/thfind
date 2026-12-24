@@ -34,6 +34,7 @@ Deno.serve(async (req: Request) => {
   if (candidateError || !candidate) return Response.json({ error: candidateError?.message ?? "Candidate not found" }, { status: 404, headers: cors });
   if (candidate.review_status !== "approved") return Response.json({ error: "Candidate must be approved before promotion" }, { status: 409, headers: cors });
   if (candidate.matched_product_id) return Response.json({ ok: true, already_promoted: true, product_id: candidate.matched_product_id, organization_id: candidate.matched_organization_id }, { headers: cors });
+  if (candidate.raw_payload?.press_release_lead === true) return Response.json({ error: "기사·보도자료 후보는 제품 공식 페이지 URL을 별도로 확인한 뒤 수동 후보로 다시 등록해야 합니다. 기사 URL을 제품 공식 URL로 사용하지 않습니다." }, { status: 409, headers: cors });
 
   const site = candidate.candidate_url ? new URL(candidate.candidate_url) : null;
   const orgName = candidate.organization_name?.trim() || candidate.normalized_domain || site?.hostname || "Unknown organization";
