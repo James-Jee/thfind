@@ -32,5 +32,6 @@ jobs:
         with:
           name: kai-standalone-${{ github.sha }}
           path: .next/standalone/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
