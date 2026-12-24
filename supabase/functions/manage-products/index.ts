@@ -12,7 +12,7 @@ Deno.serve(async(req:Request)=>{
  if(authError||!user||user.app_metadata?.role!=="admin")return json({error:"Admin access required"},403);
  const db=createClient(url,service);
  if(req.method==="GET"){
-  const {data,error}=await db.from("products").select("id,name,name_ko,slug,tagline,description,official_url,product_type,pricing_type,publication_status,verification_status,data_confidence,last_verified_at,organization_id,organizations(name,name_ko),agents(id,name,name_ko,publication_status,verification_status)").order("updated_at",{ascending:false}).limit(500);
+  const {data,error}=await db.from("products").select("id,name,name_ko,slug,tagline,description,official_url,product_type,pricing_type,publication_status,verification_status,data_confidence,last_verified_at,organization_id,organizations(name,name_ko),agents(id,name,name_ko,publication_status,verification_status,agent_category,autonomy_level,tool_use,browser_control,computer_use,long_term_memory,human_approval_required,multi_agent_support,execution_modes,supported_integrations,description)").order("updated_at",{ascending:false}).limit(500);
   if(error)return json({error:error.message},500);
   return json({products:data??[]});
  }
@@ -28,6 +28,18 @@ Deno.serve(async(req:Request)=>{
   const {data,error}=await db.from("products").update(patch).eq("id",id).select("id,name,slug,publication_status,verification_status").single();
   if(error)return json({error:error.message},400);
   return json({ok:true,product:data});
+ }
+ if(action==="update_agent"){
+  const agentId=typeof body.agent_id==="string"?body.agent_id:"";
+  if(!agentId)return json({error:"agent_id is required"},400);
+  const patch:Record<string,unknown>={};
+  for(const key of ["name","name_ko","agent_category","description"])if(key in body)patch[key]=typeof body[key]==="string"?String(body[key]).trim()||null:null;
+  if(typeof body.autonomy_level==="string"&&["assistive","guided","semi_autonomous","autonomous","unknown"].includes(body.autonomy_level))patch.autonomy_level=body.autonomy_level;
+  for(const key of ["tool_use","browser_control","computer_use","long_term_memory","human_approval_required","multi_agent_support"])if(typeof body[key]==="boolean"||body[key]===null)patch[key]=body[key];
+  for(const key of ["execution_modes","supported_integrations"])if(Array.isArray(body[key])&&body[key].every((v)=>typeof v==="string"))patch[key]=body[key];
+  const {data,error}=await db.from("agents").update(patch).eq("id",agentId).select("id,name,slug,autonomy_level").single();
+  if(error)return json({error:error.message},400);
+  return json({ok:true,agent:data});
  }
  if(action==="verify"){
   const {data:proof,error:proofError}=await db.from("evidence").select("id,source_id").eq("product_id",id).limit(1).maybeSingle();
