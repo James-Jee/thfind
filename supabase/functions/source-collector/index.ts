@@ -121,5 +121,5 @@ Deno.serve(async (req) => {
     processed_count: discovered + duplicates, duplicate_count: duplicates, error_count: errors,
     metadata: { source_results: sourceResults, eligible_sources: sources?.length ?? 0 },
   }).eq("id", run.id);
-  return Response.json({ run_id: run.id, discovered, duplicates, errors, sources: sourceResults }, { headers: cors });
+  return Response.json({ run_id: run.id, eligible_sources: sources?.length ?? 0, discovered, duplicates, errors, sources: sourceResults }, { headers: cors });
 });
