@@ -32,7 +32,7 @@ function attribute(tag: string, name: string) {
   return decodeXml(match?.[1] ?? "");
 }
 function hostOf(value: string) {
-  try { return new URL(value).hostname.toLowerCase().replace(/^www\\./, ""); }
+  try { return new URL(value).hostname.toLowerCase().replace(/^www\./, ""); }
   catch { return null; }
 }
 function inferType(title: string): "ai_product" | "ai_agent" | "model_api" | "developer_platform" {
