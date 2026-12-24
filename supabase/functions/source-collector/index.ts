@@ -122,15 +122,28 @@ Deno.serve(async (req) => {
       const includeKeywords = Array.isArray(sourceMetadata.include_keywords)
         ? sourceMetadata.include_keywords.filter((x): x is string => typeof x === "string" && x.trim().length > 0)
         : [];
-      const filteredEntries = includeKeywords.length
-        ? allEntries.filter((entry) => includeKeywords.some((keyword) => `${entry.title} ${entry.summary} ${entry.url}`.toLowerCase().includes(keyword.toLowerCase())))
-        : allEntries;
+      const candidateKeywords = Array.isArray(sourceMetadata.candidate_keywords)
+        ? sourceMetadata.candidate_keywords.filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+        : [];
+      const excludeKeywords = Array.isArray(sourceMetadata.exclude_keywords)
+        ? sourceMetadata.exclude_keywords.filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+        : [];
+      const requireKoreanText = sourceMetadata.require_korean_text === true;
+      const filteredEntries = allEntries.filter((entry) => {
+        const text = `${entry.title} ${entry.summary} ${entry.url}`.toLowerCase();
+        if (includeKeywords.length && !includeKeywords.some((keyword) => text.includes(keyword.toLowerCase()))) return false;
+        if (candidateKeywords.length && !candidateKeywords.some((keyword) => text.includes(keyword.toLowerCase())) && !entry.summary.toLowerCase().includes("ai")) return false;
+        if (excludeKeywords.some((keyword) => text.includes(keyword.toLowerCase()))) return false;
+        if (requireKoreanText && !/[가-힣]/.test(entry.title)) return false;
+        return true;
+      });
       const entries = filteredEntries.slice(0, 300);
       let inserted = 0, skipped = 0;
       for (const entry of entries) {
-        const domain = hostOf(entry.url);
-        if (!domain) { skipped++; continue; }
-        const title = (entry.title || new URL(entry.url).pathname.split("/").filter(Boolean).pop() || domain).slice(0, 240);
+        const publisherDomain = hostOf(entry.url);
+        if (!publisherDomain) { skipped++; continue; }
+        const domain = ["news", "government_program"].includes(source.source_kind) ? null : publisherDomain;
+        const title = (entry.title || new URL(entry.url).pathname.split("/").filter(Boolean).pop() || publisherDomain).slice(0, 240);
         const { data: existing } = await admin.from("discovered_candidates").select("id")
           .ilike("candidate_url", entry.url).limit(1);
         if (existing?.length) { skipped++; duplicates++; continue; }
@@ -141,7 +154,7 @@ Deno.serve(async (req) => {
           candidate_url: entry.url,
           normalized_domain: domain,
           description: entry.summary.replace(/<[^>]*>/g, " ").slice(0, 1500) || null,
-          raw_payload: { source_id: source.id, source_name: source.source_name, source_kind: source.source_kind, published_at: entry.published_at || null, discovery_only: true, keyword_filtered: includeKeywords.length > 0 },
+          raw_payload: { source_id: source.id, source_name: source.source_name, source_kind: source.source_kind, publisher_domain: publisherDomain, published_at: entry.published_at || null, discovery_only: true, keyword_filtered: includeKeywords.length > 0 || candidateKeywords.length > 0, press_release_lead: ["news", "government_program"].includes(source.source_kind) },
           review_status: "pending",
         });
         if (insertError) { errors++; } else { inserted++; discovered++; }
