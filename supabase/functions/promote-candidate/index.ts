@@ -36,8 +36,15 @@ Deno.serve(async (req: Request) => {
   if (candidate.matched_product_id) return Response.json({ ok: true, already_promoted: true, product_id: candidate.matched_product_id, organization_id: candidate.matched_organization_id }, { headers: cors });
   if (candidate.raw_payload?.press_release_lead === true) return Response.json({ error: "기사·보도자료 후보는 제품 공식 페이지 URL을 별도로 확인한 뒤 수동 후보로 다시 등록해야 합니다. 기사 URL을 제품 공식 URL로 사용하지 않습니다." }, { status: 409, headers: cors });
 
-  const site = candidate.candidate_url ? new URL(candidate.candidate_url) : null;
-  const orgName = candidate.organization_name?.trim() || candidate.normalized_domain || site?.hostname || "Unknown organization";
+  let site: URL | null = null;
+  try {
+    if (!candidate.candidate_url) throw new Error("missing URL");
+    site = new URL(candidate.candidate_url);
+    if (site.protocol !== "https:" || !site.hostname || site.username || site.password) throw new Error("invalid URL");
+  } catch {
+    return Response.json({ error: "HTTPS 공식 제품 URL이 확인된 후보만 초안 프로필로 전환할 수 있습니다." }, { status: 409, headers: cors });
+  }
+  const orgName = candidate.organization_name?.trim() || candidate.normalized_domain || site.hostname || "Unknown organization";
   const orgWebsite = site ? `${site.protocol}//${site.host}` : null;
 
   let organizationId = candidate.matched_organization_id as string | null;
