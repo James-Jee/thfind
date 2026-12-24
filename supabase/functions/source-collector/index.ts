@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
         if (!domain) { skipped++; continue; }
         const title = (entry.title || new URL(entry.url).pathname.split("/").filter(Boolean).pop() || domain).slice(0, 240);
         const { data: existing } = await admin.from("discovered_candidates").select("id")
-          .eq("candidate_url", entry.url).limit(1);
+          .ilike("candidate_url", entry.url).limit(1);
         if (existing?.length) { skipped++; duplicates++; continue; }
         const { error: insertError } = await admin.from("discovered_candidates").insert({
           ingestion_run_id: run.id,
