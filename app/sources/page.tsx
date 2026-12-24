@@ -35,6 +35,30 @@ const sources = [
     use: "산업별 AI 제품·솔루션 후보 발굴",
   },
   {
+    name: "서울 AI 허브 기업소개책자",
+    organization: "서울AI허브",
+    type: "2026–27 기업 포트폴리오",
+    description: "서울 AI 허브의 공개 기업소개책자를 통해 입주·육성기업과 기술 분야를 조사합니다. 책자 수록만으로 현재 제품 운영 여부를 확정하지 않습니다.",
+    url: "https://www.seoulaihub.kr/down/2026-27%20%EC%84%9C%EC%9A%B8%20AI%20%ED%97%88%EB%B8%8C%20%EA%B8%B0%EC%97%85%EC%86%8C%EA%B0%9C%EC%B1%85%EC%9E%90.pdf",
+    use: "초기 AI 기업 후보 및 기술 분야 조사",
+  },
+  {
+    name: "과학기술정보통신부 보도자료 RSS",
+    organization: "과학기술정보통신부",
+    type: "정부 공식 RSS · AI 정책",
+    description: "정부 공식 보도자료 피드 중 AI·인공지능·에이전트·모델 등 관련 키워드가 포함된 항목을 후보 발굴에 활용합니다.",
+    url: "https://www.msit.go.kr/user/rss/rss.do?bbsSeqNo=94",
+    use: "AI 정책·산업 발표와 관련 기업 후보 단서 탐색",
+  },
+  {
+    name: "뉴스와이어 인공지능 보도자료 RSS",
+    organization: "뉴스와이어",
+    type: "산업 뉴스 · 보도자료 RSS",
+    description: "인공지능 분야 보도자료를 신규 제품·서비스·사업 활동의 조사 단서로 활용합니다. 보도자료 자체는 독립 검증을 대체하지 않습니다.",
+    url: "https://api.newswire.co.kr/rss/industry/615",
+    use: "신규 AI 제품·기업 활동 후보 발굴",
+  },
+  {
     name: "AI 창업기업 정책 자료",
     organization: "중소벤처기업부",
     type: "정부 발표 · 선정 기업",
@@ -61,7 +85,7 @@ export default function SourcesPage() {
       <section className="mx-auto max-w-[1200px] px-6 pb-20">
         <div className="mb-5 flex items-center justify-between border-b border-[#DCDCD7] pb-4">
           <div className="text-[10px] font-bold tracking-[.18em] text-neutral-400">REFERENCE SOURCES</div>
-          <div className="text-[10px] text-neutral-400">{sources.length} INITIAL SOURCES</div>
+          <div className="text-[10px] text-neutral-400">{sources.length} REFERENCE & FEED SOURCES</div>
         </div>
         <div className="divide-y divide-[#E3E3DE] border-y border-[#E3E3DE]">
           {sources.map((source, index) => (
