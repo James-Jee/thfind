@@ -28,6 +28,12 @@ export default function OrganizationAdminPage() {
   const [description,setDescription] = useState("");
   const [headquarters,setHeadquarters] = useState("");
   const [filter,setFilter] = useState("all");
+  const [editId,setEditId] = useState("");
+  const [editName,setEditName] = useState("");
+  const [editNameKo,setEditNameKo] = useState("");
+  const [editDescription,setEditDescription] = useState("");
+  const [editHeadquarters,setEditHeadquarters] = useState("");
+  const [editType,setEditType] = useState("company");
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -68,6 +74,10 @@ export default function OrganizationAdminPage() {
     await load();
   }
 
+  function beginEdit(x:Organization) { setEditId(x.id); setEditName(x.name); setEditNameKo(x.name_ko||""); setEditDescription(x.description||""); setEditHeadquarters(x.headquarters||""); setEditType(x.organization_type); }
+
+  async function saveEdit(e:React.FormEvent) { e.preventDefault(); if(!supabase||!editId)return; setBusy(true);setError(""); const {data,error}=await supabase.functions.invoke("manage-organizations",{method:"PATCH",body:{id:editId,action:"update",name:editName,name_ko:editNameKo,description:editDescription,headquarters:editHeadquarters,organization_type:editType}}); setBusy(false); if(error||data?.error){setError(error?.message||data.error);return;} setNotice("기업 프로필을 수정했습니다.");setEditId("");await load(); }
+
   async function action(id:string, actionName:"verify"|"publish"|"archive") {
     if(!supabase) return;
     setBusy(true);setError("");setNotice("");
@@ -94,11 +104,13 @@ export default function OrganizationAdminPage() {
           <div className="mt-4 space-y-3">{visible.length===0?<div className="border border-[#E7E7E3] bg-white p-12 text-center text-sm text-neutral-400">등록된 기업이 없습니다.</div>:visible.map(x=><article key={x.id} className="border border-[#E7E7E3] bg-white p-5"><div className="flex flex-wrap items-start justify-between gap-4"><div className="flex gap-3"><div className="flex h-11 w-11 items-center justify-center border border-[#E7E7E3]"><Building2 size={17}/></div><div><h3 className="font-semibold">{x.name_ko||x.name}</h3>{x.name_ko&&<p className="mt-1 text-[10px] text-neutral-400">{x.name}</p>}<p className="mt-2 text-[10px] text-neutral-400">{x.organization_type.toUpperCase()} · {x.products?.length||0} PRODUCTS</p></div></div><div className="text-right"><div className="text-[10px] font-semibold">{x.publication_status.toUpperCase()}</div><div className="mt-1 text-[10px] text-neutral-400">{x.verification_status}</div></div></div>
             {x.description&&<p className="mt-4 text-xs leading-6 text-neutral-500">{x.description}</p>}
             {x.website_url&&<a href={x.website_url} target="_blank" rel="noreferrer" className="mt-3 inline-block break-all text-[10px] text-neutral-500 underline">{x.website_url} <ExternalLink className="ml-1 inline" size={10}/></a>}
+            {editId===x.id&&<form onSubmit={saveEdit} className="mt-4 grid gap-3 border-t border-[#F0F0ED] pt-4"><Field label="기업명"><input required value={editName} onChange={e=>setEditName(e.target.value)} className="admin-input"/></Field><Field label="한글명"><input value={editNameKo} onChange={e=>setEditNameKo(e.target.value)} className="admin-input"/></Field><Field label="조직 유형"><select value={editType} onChange={e=>setEditType(e.target.value)} className="admin-input">{types.map(t=><option key={t.value} value={t.value}>{t.label}</option>)}</select></Field><Field label="소재지"><input value={editHeadquarters} onChange={e=>setEditHeadquarters(e.target.value)} className="admin-input"/></Field><Field label="설명"><textarea rows={3} value={editDescription} onChange={e=>setEditDescription(e.target.value)} className="admin-input"/></Field><div className="flex gap-2"><button disabled={busy} className="bg-black px-3 py-2 text-[10px] text-white">변경 저장</button><button type="button" onClick={()=>setEditId("")} className="border border-[#E7E7E3] px-3 py-2 text-[10px]">취소</button></div></form>}
             <div className="mt-4 flex flex-wrap gap-2 border-t border-[#F0F0ED] pt-4">
+              <button disabled={busy} onClick={()=>beginEdit(x)} className="border border-[#E7E7E3] px-3 py-2 text-[10px]">정보 수정</button>
               {x.verification_status==="unverified"&&<button disabled={busy} onClick={()=>action(x.id,"verify")} className="border border-[#E7E7E3] px-3 py-2 text-[10px]"><ShieldCheck className="mr-1 inline" size={12}/> 공식 확인 완료</button>}
               {x.publication_status!=="published"&&x.verification_status!=="unverified"&&<button disabled={busy} onClick={()=>action(x.id,"publish")} className="bg-black px-3 py-2 text-[10px] text-white">공개 게시</button>}
               {x.publication_status!=="archived"&&<button disabled={busy} onClick={()=>action(x.id,"archive")} className="border border-[#E7E7E3] px-3 py-2 text-[10px]">보관</button>}
-              <Link href={"/companies/"+x.slug} className="border border-[#E7E7E3] px-3 py-2 text-[10px]">프로필 미리보기</Link>
+              {x.publication_status==="published"&&<Link href={"/companies/"+x.slug} className="border border-[#E7E7E3] px-3 py-2 text-[10px]">공개 프로필 보기</Link> }
             </div>
           </article>)}</div>
         </section>
