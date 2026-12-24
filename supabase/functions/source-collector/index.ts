@@ -74,7 +74,14 @@ Deno.serve(async (req) => {
   const sourceResults = [];
   for (const source of sources ?? []) {
     try {
-      const response = await fetch(source.source_url, { headers: { "User-Agent": "KoreaAIIntelligenceDiscovery/1.0 (+admin-approved-source)" }, signal: AbortSignal.timeout(12000) });
+      const sourceUrl = new URL(source.source_url);
+      if (sourceUrl.protocol !== "https:" || sourceUrl.hostname === "localhost" || sourceUrl.hostname.endsWith(".local") || /^127\.|^10\.|^192\.168\.|^169\.254\./.test(sourceUrl.hostname) || /^172\.(1[6-9]|2[0-9]|3[01])\./.test(sourceUrl.hostname)) throw new Error("Only public HTTPS source URLs are allowed");
+      const response = await fetch(sourceUrl.toString(), { redirect: "manual", headers: { "User-Agent": "KoreaAIIntelligenceDiscovery/1.0 (+admin-approved-source)" }, signal: AbortSignal.timeout(12000) });
+      if (response.status >= 300 && response.status < 400) {
+        const location = response.headers.get("location");
+        if (!location || new URL(location, sourceUrl).origin !== sourceUrl.origin) throw new Error("Cross-origin redirects are not allowed");
+        throw new Error("Redirected source; update the registry to the canonical URL");
+      }
       if (!response.ok) throw new Error("HTTP " + response.status);
       const xml = await response.text();
       if (xml.length > 4_000_000) throw new Error("Source document exceeds 4MB limit");
