@@ -9,11 +9,30 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-function xmlText(node: Element | null, selector: string) {
-  return node?.querySelector(selector)?.textContent?.trim() ?? "";
+function decodeXml(value: string) {
+  return value
+    .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\\d+);/g, (_match, decimal) => String.fromCodePoint(Number(decimal)))
+    .replace(/&#x([0-9a-f]+);/gi, (_match, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/\\s+/g, " ")
+    .trim();
+}
+function tagText(block: string, tag: string) {
+  const match = block.match(new RegExp(`<(?:[\\w.-]+:)?${tag}\\b[^>]*>([\\s\\S]*?)</(?:[\\w.-]+:)?${tag}\\s*>`, "i"));
+  return decodeXml(match?.[1] ?? "");
+}
+function attribute(tag: string, name: string) {
+  const match = tag.match(new RegExp(`${name}\\s*=\\s*["']([^"']+)["']`, "i"));
+  return decodeXml(match?.[1] ?? "");
 }
 function hostOf(value: string) {
-  try { return new URL(value).hostname.toLowerCase().replace(/^www\./, ""); }
+  try { return new URL(value).hostname.toLowerCase().replace(/^www\\./, ""); }
   catch { return null; }
 }
 function inferType(title: string): "ai_product" | "ai_agent" | "model_api" | "developer_platform" {
@@ -24,26 +43,27 @@ function inferType(title: string): "ai_product" | "ai_agent" | "model_api" | "de
   return "ai_product";
 }
 function parseFeed(xml: string) {
-  const doc = new DOMParser().parseFromString(xml, "text/xml");
-  if (!doc || doc.querySelector("parsererror")) return [];
-  const rss = [...doc.querySelectorAll("channel > item")].map((node) => ({
-    title: xmlText(node, "title"),
-    url: xmlText(node, "link"),
-    summary: xmlText(node, "description"),
-    published_at: xmlText(node, "pubDate"),
+  const rss = [...xml.matchAll(/<(?:[\\w.-]+:)?item\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?item\\s*>/gi)].map((match) => ({
+    title: tagText(match[1], "title"),
+    url: tagText(match[1], "link"),
+    summary: tagText(match[1], "description"),
+    published_at: tagText(match[1], "pubDate"),
   }));
-  const atom = [...doc.querySelectorAll("feed > entry")].map((node) => ({
-    title: xmlText(node, "title"),
-    url: node.querySelector("link[rel='alternate']")?.getAttribute("href") ?? node.querySelector("link")?.getAttribute("href") ?? "",
-    summary: xmlText(node, "summary") || xmlText(node, "content"),
-    published_at: xmlText(node, "updated") || xmlText(node, "published"),
+  const atom = [...xml.matchAll(/<(?:[\\w.-]+:)?entry\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?entry\\s*>/gi)].map((match) => {
+    const links = [...match[1].matchAll(/<(?:[\\w.-]+:)?link\\b[^>]*>/gi)].map((x) => x[0]);
+    const link = links.find((x) => attribute(x, "rel") === "alternate") ?? links[0] ?? "";
+    return {
+      title: tagText(match[1], "title"),
+      url: attribute(link, "href") || tagText(match[1], "link"),
+      summary: tagText(match[1], "summary") || tagText(match[1], "content"),
+      published_at: tagText(match[1], "updated") || tagText(match[1], "published"),
+    };
+  });
+  const sitemap = [...xml.matchAll(/<(?:[\\w.-]+:)?url\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?url\\s*>/gi)].map((match) => ({
+    title: "", url: tagText(match[1], "loc"), summary: "", published_at: tagText(match[1], "lastmod"),
   }));
-  const sitemap = [...doc.querySelectorAll("urlset > url")].map((node) => ({
-    title: "", url: xmlText(node, "loc"), summary: "", published_at: xmlText(node, "lastmod"),
-  }));
-  return [...rss, ...atom, ...sitemap].filter((x) => x.url && /^https?:\/\//i.test(x.url));
+  return [...rss, ...atom, ...sitemap].filter((x) => x.url && /^https?:\\/\\//i.test(x.url));
 }
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return Response.json({ error: "POST required" }, { status: 405, headers: cors });
