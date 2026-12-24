@@ -199,20 +199,25 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, organization: data });
   }
   if (action === "verify") {
-    const { data: evidence, error: evidenceError } = await db.from("evidence").select("id")
-      .eq("organization_id", id).eq("field_key", "organization_identity").limit(1).maybeSingle();
-    if (evidenceError || !evidence) return json({ error: "기업 신원 근거 자료가 없습니다." }, 409);
+    const { data: evidenceRows, error: evidenceError } = await db.from("evidence").select("id,source_id")
+      .eq("organization_id", id);
+    if (evidenceError || !evidenceRows?.length) return json({ error: "기업 신원 근거 자료가 없습니다." }, 409);
     const now = new Date().toISOString();
     const { error: updateEvidenceError } = await db.from("evidence").update({
       verification_status: "official_verified", verified_at: now, is_public: true,
-      reviewer_note: "관리자 검토를 통해 공식 웹사이트의 기업 신원을 확인함.",
-    }).eq("id", evidence.id);
+      reviewer_note: "관리자 검토를 통해 기업 공식 사이트 및 연결된 출처의 내용을 확인함.",
+    }).eq("organization_id", id);
     if (updateEvidenceError) return json({ error: updateEvidenceError.message }, 500);
+    const sourceIds = evidenceRows.map((row) => row.source_id).filter((value): value is string => Boolean(value));
+    if (sourceIds.length) {
+      const { error: sourceUpdateError } = await db.from("sources").update({ is_public: true }).in("id", sourceIds);
+      if (sourceUpdateError) return json({ error: sourceUpdateError.message }, 500);
+    }
     const { error } = await db.from("organizations").update({
       verification_status: "official_verified", data_confidence: 90, last_verified_at: now,
     }).eq("id", id);
     if (error) return json({ error: error.message }, 500);
-    return json({ ok: true, verification_status: "official_verified", data_confidence: 90 });
+    return json({ ok: true, verification_status: "official_verified", data_confidence: 90, verified_evidence_count: evidenceRows.length });
   }
   if (action === "publish") {
     const { data: org, error: orgError } = await db.from("organizations").select("id,verification_status")
