@@ -3,7 +3,8 @@ import Link from "next/link";
 import {useEffect,useMemo,useState} from "react";
 import {ArrowLeft,ArrowUpRight,Search,SlidersHorizontal} from "lucide-react";
 import {supabase} from "@/lib/supabase";
-type Product={id:string;name:string;name_ko:string|null;slug:string;tagline:string|null;description:string|null;official_url:string|null;logo_url:string|null;product_type:string;pricing_type:string;domestic_classification:string;product_categories:{category_id:string;categories:{id:string;slug:string;name_ko:string}|null}[]};\ntype Category={id:string;slug:string;name_ko:string};
+type Product={id:string;name:string;name_ko:string|null;slug:string;tagline:string|null;description:string|null;official_url:string|null;logo_url:string|null;product_type:string;pricing_type:string;domestic_classification:string;product_categories:{category_id:string;categories:{id:string;slug:string;name_ko:string}|null}[]};
+type Category={id:string;slug:string;name_ko:string};
 const labels:Record<string,string>={ai_product:"AI PRODUCT",ai_agent:"AI AGENT",model_api:"MODEL / API",developer_platform:"DEVELOPER PLATFORM"};
 export default function ProductsPage(){
  const [items,setItems]=useState<Product[]>([]);const [categories,setCategories]=useState<Category[]>([]);const [query,setQuery]=useState("");const [type,setType]=useState("all");const [category,setCategory]=useState("all");const [loading,setLoading]=useState(true);const [error,setError]=useState("");
