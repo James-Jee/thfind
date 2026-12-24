@@ -11,16 +11,16 @@ const cors = {
 
 function decodeXml(value: string) {
   return value
-    .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
     .replace(/<[^>]*>/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
-    .replace(/&#(\\d+);/g, (_match, decimal) => String.fromCodePoint(Number(decimal)))
+    .replace(/&#(\d+);/g, (_match, decimal) => String.fromCodePoint(Number(decimal)))
     .replace(/&#x([0-9a-f]+);/gi, (_match, hex) => String.fromCodePoint(parseInt(hex, 16)))
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 function tagText(block: string, tag: string) {
@@ -43,14 +43,14 @@ function inferType(title: string): "ai_product" | "ai_agent" | "model_api" | "de
   return "ai_product";
 }
 function parseFeed(xml: string) {
-  const rss = [...xml.matchAll(/<(?:[\\w.-]+:)?item\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?item\\s*>/gi)].map((match) => ({
+  const rss = [...xml.matchAll(/<(?:[\w.-]+:)?item\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?item\s*>/gi)].map((match) => ({
     title: tagText(match[1], "title"),
     url: tagText(match[1], "link"),
     summary: tagText(match[1], "description"),
     published_at: tagText(match[1], "pubDate"),
   }));
-  const atom = [...xml.matchAll(/<(?:[\\w.-]+:)?entry\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?entry\\s*>/gi)].map((match) => {
-    const links = [...match[1].matchAll(/<(?:[\\w.-]+:)?link\\b[^>]*>/gi)].map((x) => x[0]);
+  const atom = [...xml.matchAll(/<(?:[\w.-]+:)?entry\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?entry\s*>/gi)].map((match) => {
+    const links = [...match[1].matchAll(/<(?:[\w.-]+:)?link\b[^>]*>/gi)].map((x) => x[0]);
     const link = links.find((x) => attribute(x, "rel") === "alternate") ?? links[0] ?? "";
     return {
       title: tagText(match[1], "title"),
@@ -59,10 +59,10 @@ function parseFeed(xml: string) {
       published_at: tagText(match[1], "updated") || tagText(match[1], "published"),
     };
   });
-  const sitemap = [...xml.matchAll(/<(?:[\\w.-]+:)?url\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?url\\s*>/gi)].map((match) => ({
+  const sitemap = [...xml.matchAll(/<(?:[\w.-]+:)?url\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?url\s*>/gi)].map((match) => ({
     title: "", url: tagText(match[1], "loc"), summary: "", published_at: tagText(match[1], "lastmod"),
   }));
-  return [...rss, ...atom, ...sitemap].filter((x) => x.url && /^https?:\\/\\//i.test(x.url));
+  return [...rss, ...atom, ...sitemap].filter((x) => x.url && /^https?:\/\//i.test(x.url));
 }
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
